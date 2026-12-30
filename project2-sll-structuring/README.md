@@ -256,6 +256,6 @@ Science Based Targets initiative. *Steel sector guidance.*
 UK Climate Change Committee (December 2020). *The Sixth Carbon Budget.*
 
 ---
-*Last updated: 2026-10-09*
+*Last updated: 2026-12-28*
 
 *Part of the [Sustainable Finance Portfolio](../README.md)*
