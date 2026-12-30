@@ -34,6 +34,7 @@ from transforms import (
     rescale_waci,
     sovereign_only,
     waci as compute_waci,
+    ytd_change_pct,
 )
 
 # ── paths ──────────────────────────────────────────────────────────────────
@@ -180,19 +181,25 @@ if section == "🏭 EU Carbon Price":
             "bundled file for actual history."
         )
 
-    latest     = float(df["Price (€/tCO₂)"].iloc[-1])
-    all_time_h = float(df["Price (€/tCO₂)"].max())
-    this_year  = int(df["Date"].dt.year.max())
-    ytd        = df[df["Date"].dt.year == this_year]["Price (€/tCO₂)"]
-    yr_start   = float(ytd.iloc[0])
-    # A single observation in the latest year gives a meaningless 0.0% YTD.
-    ytd_pct    = (latest / yr_start - 1) * 100 if len(ytd) > 1 and yr_start else None
+    latest      = float(df["Price (€/tCO₂)"].iloc[-1])
+    series_high = float(df["Price (€/tCO₂)"].max())
+    first_date, last_date = df["Date"].iloc[0], df["Date"].iloc[-1]
+    ytd_pct     = ytd_change_pct(df["Date"], df["Price (€/tCO₂)"])
 
     c1, c2, c3 = st.columns(3)
-    c1.metric("Latest Price",  f"€{latest:.1f} / tCO₂")
-    c2.metric(f"YTD Change ({this_year})",
-              "n/a" if ytd_pct is None else f"{ytd_pct:+.1f}%")
-    c3.metric("All-time High", f"€{all_time_h:.1f}")
+    # The bundled file is a static snapshot, so every figure carries its date: an
+    # undated "latest price" would read as today's.
+    c1.metric(f"Last price in series ({last_date:%d %b %Y})", f"€{latest:.1f} / tCO₂")
+    c2.metric(f"YTD change to {last_date:%d %b %Y}",
+              "n/a" if ytd_pct is None else f"{ytd_pct:+.1f}%",
+              help="Measured from the last observation of the previous year.")
+    c3.metric(f"Series high ({first_date:%Y}–{last_date:%Y})", f"€{series_high:.1f}",
+              help="Highest value in this indicative series. It understates the "
+                   "market's actual peak of about €100 in February 2023.")
+    st.caption(
+        f"The bundled series ends on **{last_date:%d %b %Y}** and does not update "
+        "automatically."
+    )
 
     # Policy event annotations
     events = {
@@ -598,6 +605,7 @@ else:
     n_hold = int(st.number_input("Number of holdings", min_value=1, max_value=20, value=4))
 
     weights_default = default_weights(n_hold)
+    st.caption("Changing the number of holdings resets the weights to equal shares.")
 
     hdr = st.columns([3, 2, 3])
     hdr[0].markdown("**Ticker / Name**")
@@ -610,8 +618,11 @@ else:
     for i in range(n_hold):
         c1, c2, c3 = st.columns([3, 2, 3])
         ticker = c1.text_input("name", placeholder="e.g. BP", key=f"t{i}", label_visibility="collapsed")
+        # The key includes n_hold because Streamlit keeps a keyed widget's old value
+        # when only its default changes: with key=f"w{i}", going from four holdings
+        # to five gave 25+25+25+25+20 = 120%.
         weight = c2.number_input("weight", 0.0, 100.0, weights_default[i], step=0.1,
-                                 key=f"w{i}", label_visibility="collapsed")
+                                 key=f"w{n_hold}_{i}", label_visibility="collapsed")
         sector = c3.selectbox("sector", list(SECTOR_INTENSITY.keys()), key=f"s{i}", label_visibility="collapsed")
         if ticker.strip():
             holdings.append({

@@ -85,6 +85,26 @@ def mix_shares(row: pd.Series, mapping: dict[str, str]) -> dict[str, float]:
     return out
 
 
+def ytd_change_pct(dates: pd.Series, prices: pd.Series) -> float | None:
+    """
+    Percentage change from the last price of the previous year to the latest price.
+
+    The base is the prior year's final observation, which is the usual
+    year-to-date convention; starting from the first observation *within* the
+    year drops the first week's move. Returns ``None`` when there is no
+    observation in the previous calendar year (or its price is zero), so a gap in
+    the series cannot be reported as a year-to-date figure.
+    """
+    s = pd.Series(list(prices), index=pd.DatetimeIndex(dates), dtype="float64")
+    s = s.dropna().sort_index()
+    if s.empty:
+        return None
+    previous = s[s.index.year == s.index[-1].year - 1]
+    if previous.empty or previous.iloc[-1] == 0:
+        return None
+    return float((s.iloc[-1] / previous.iloc[-1] - 1.0) * 100.0)
+
+
 def default_weights(n: int) -> list[float]:
     """
     ``n`` equal portfolio weights summing to exactly 100.

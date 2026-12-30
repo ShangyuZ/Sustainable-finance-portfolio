@@ -76,6 +76,8 @@ connection or a running Streamlit app. `app.py` keeps only I/O and layout.
   total 100%: at 90% the figure is scaled down by the shortfall, which reads as a
   lower-carbon portfolio when it is really an incomplete one. The app shows the
   rescaled figure when weights don't sum to 100.
+- **Default weights are equal shares**, and changing the number of holdings resets
+  them, so an untouched form always totals 100%.
 - **CO₂** is territorial (production-based) emissions from fossil fuels and
   industry, not consumption-based.
 - **The calculator is illustrative.** Its sector intensities are assumed round
@@ -85,7 +87,9 @@ connection or a running Streamlit app. `app.py` keeps only I/O and layout.
   is no documented benchmark for one. A real WACI needs company-level emissions
   and revenue.
 - **The EU carbon price series is indicative and uncited** (see DATA.md); it is
-  not a reference price and should not be quoted as one.
+  not a reference price and should not be quoted as one. It is a static file ending
+  on 29 May 2026; the app dates each figure, and measures year-to-date change from
+  the last observation of the previous year.
 
 ## Deploying to Streamlit Community Cloud
 
@@ -136,4 +140,6 @@ few seconds: Community Cloud suspends idle apps, and the dashboard then download
 ~24MB of OWID data, which is cached for 24h thereafter.
 
 ---
+*Last updated: 2026-12-28*
+
 *Part of the [Sustainable Finance Portfolio](../README.md)*
