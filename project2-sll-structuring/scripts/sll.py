@@ -48,21 +48,29 @@ class RatchetGrid:
     partial_step_bps: float = 2.5   # all but one met
     step_up_bps: float = 7.5        # none met
 
+    def __post_init__(self) -> None:
+        if self.n_kpis < 1:
+            raise ValueError(f"n_kpis must be at least 1, got {self.n_kpis}")
+
     def adjustment_bps(self, spts_met: int) -> float:
         """
         Margin adjustment in bps: negative is a discount, positive a penalty.
 
         Raises ``ValueError`` outside ``0..n_kpis``, since a count outside the
         grid silently returning zero would hide a modelling error.
+
+        "None met" is tested before "all but one met" because the two coincide in
+        a single-KPI grid, where missing the only target must cost the step-up
+        rather than earn the partial discount.
         """
         if not 0 <= spts_met <= self.n_kpis:
             raise ValueError(f"spts_met must be 0..{self.n_kpis}, got {spts_met}")
         if spts_met == self.n_kpis:
             return -self.full_step_bps
-        if spts_met == self.n_kpis - 1:
-            return -self.partial_step_bps
         if spts_met == 0:
             return self.step_up_bps
+        if spts_met == self.n_kpis - 1:
+            return -self.partial_step_bps
         return 0.0
 
 
@@ -137,6 +145,16 @@ class Facility:
     def total_cost_m(self, spts_met: int) -> float:
         """Total annual facility cost: drawn interest plus undrawn commitment fee."""
         return self.drawn_cost_m(spts_met) + self.undrawn_cost_m()
+
+    def unadjusted_total_cost_m(self) -> float:
+        """
+        Total annual facility cost at the base margin, before any ratchet, £m.
+
+        Computed directly rather than as ``total_cost_m(1)``: one SPT met means
+        "no adjustment" only in a grid of three or more KPIs.
+        """
+        base_rate_pct = self.reference_rate_pct + self.base_margin_bps / BPS
+        return self.drawn_m * base_rate_pct / 100.0 + self.undrawn_cost_m()
 
     # ── ratchet economics ───────────────────────────────────────────────────
 
@@ -246,7 +264,7 @@ class Facility:
             rows.append({
                 "utilisation": u,
                 "drawn_m": variant.drawn_m,
-                "total_cost_base_m": variant.total_cost_m(1),  # 1 of 3 = no adjustment
+                "total_cost_base_m": variant.unadjusted_total_cost_m(),
                 "max_saving_m": variant.max_annual_saving_m(),
                 "verification_cost_m": variant.verification_cost_m,
                 "net_benefit_m": variant.net_benefit_m(),
