@@ -201,3 +201,26 @@ def test_rescale_waci_is_identity_at_100_percent():
 
 def test_rescale_waci_handles_zero_weight():
     assert T.rescale_waci(0.0, 0.0) == 0.0
+
+
+# ── year-to-date change ──────────────────────────────────────────────────────
+
+def test_ytd_is_measured_from_the_previous_year_end():
+    """110/100 = +10%. Starting from January's first print (105) gave +4.8%."""
+    dates = pd.to_datetime(["2024-12-27", "2025-01-03", "2025-01-10"])
+    assert T.ytd_change_pct(dates, [100.0, 105.0, 110.0]) == pytest.approx(10.0)
+
+
+def test_ytd_does_not_depend_on_row_order():
+    dates = pd.to_datetime(["2025-01-10", "2024-12-27", "2025-01-03"])
+    assert T.ytd_change_pct(dates, [110.0, 100.0, 105.0]) == pytest.approx(10.0)
+
+
+@pytest.mark.parametrize("dates,prices", [
+    ([], []),                                          # no data
+    (["2025-01-03", "2025-01-10"], [105.0, 110.0]),    # no previous year
+    (["2023-12-29", "2025-01-10"], [100.0, 110.0]),    # previous year missing
+    (["2024-12-27", "2025-01-10"], [0.0, 110.0]),      # zero base
+])
+def test_ytd_is_none_without_a_usable_base(dates, prices):
+    assert T.ytd_change_pct(pd.to_datetime(dates), prices) is None

@@ -42,6 +42,30 @@ def test_ratchet_is_two_way():
     assert grid.adjustment_bps(0) > 0
 
 
+def test_single_kpi_grid_penalises_a_miss():
+    """
+    With one KPI, "none met" and "all but one met" are the same count. The
+    partial discount used to win, so missing the only target cut the margin.
+    """
+    grid = RatchetGrid(n_kpis=1)
+    assert grid.adjustment_bps(1) == pytest.approx(-7.5)
+    assert grid.adjustment_bps(0) == pytest.approx(+7.5)
+
+
+@pytest.mark.parametrize("n", [0, -1])
+def test_ratchet_needs_at_least_one_kpi(n):
+    with pytest.raises(ValueError):
+        RatchetGrid(n_kpis=n)
+
+
+@pytest.mark.parametrize("n_kpis", [1, 2, 3, 4])
+def test_sensitivity_base_cost_carries_no_ratchet(n_kpis):
+    """The base column must be the unadjusted cost however many KPIs there are."""
+    f = Facility(ratchet=RatchetGrid(n_kpis=n_kpis))
+    row = f.utilisation_sensitivity(levels=(1.0,))[0]
+    assert row["total_cost_base_m"] == pytest.approx(650.0 * 0.0545)
+
+
 # ── facility validation ──────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("util", [-0.1, 1.1, 2.0])
