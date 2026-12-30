@@ -4,6 +4,34 @@ All notable changes to this portfolio are documented here.
 
 ---
 
+## [v0.13.1] — 2026-12-28 — Dashboard and ratchet fixes
+
+### Dashboard
+- **Calculator weights no longer drift from 100%.** Streamlit keeps a keyed
+  widget's old value when its default changes, so going from four holdings to
+  five gave 25+25+25+25+20 = 120%, and to three gave 75%. Changing the number of
+  holdings now resets the weights to equal shares, and the page says so.
+- **Carbon price figures carry their dates.** The bundled series ends on
+  29 May 2026 but was headed "Latest Price". "All-time High" is now "Series
+  high", since the series understates the market's actual peak.
+- **Year-to-date is measured from the previous year-end**, the usual convention,
+  not from the first price in January: −2.4% rather than −2.2% for 2026. Moved to
+  `transforms.ytd_change_pct`.
+
+### SLL model
+- `RatchetGrid` with a single KPI gave a 2.5bps *discount* for missing the only
+  target; it now applies the step-up. `n_kpis` below 1 is rejected.
+- `utilisation_sensitivity` took its base cost from "one SPT met", which means
+  "no adjustment" only with three or more KPIs. It now uses the new
+  `unadjusted_total_cost_m`.
+- The published three-KPI figures, workbook and memo are unaffected.
+
+### Tests
+- `tests/test_dashboard_app.py` drives the two offline dashboard sections through
+  Streamlit's test harness; unit tests added for the other fixes.
+
+---
+
 ## [v0.13.0] — 2026-10-09 — Second review: loan memo, dashboard sourcing, presentation
 
 Write-up in FINDINGS.md §9.

@@ -111,4 +111,4 @@ changed, and **[CHANGELOG.md](./CHANGELOG.md)** has the version history.
 
 ---
 
-*Last updated: 2026-10-09*
+*Last updated: 2026-12-28*
